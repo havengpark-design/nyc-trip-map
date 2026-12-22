@@ -52,7 +52,7 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 400px;height:calc(100vh - 
 .link{border:0;background:none;padding:0;text-decoration:underline;text-underline-offset:3px;color:var(--ink);font-weight:500;min-height:32px}
 aside{border-left:1px solid var(--line);overflow:auto;display:flex;flex-direction:column}
 .me{padding:2px 24px 14px;color:var(--mute);font-size:14px;border-bottom:1px solid var(--line)}
-.filters{display:flex;flex-wrap:wrap;gap:2px;padding:14px 16px 8px;position:sticky;top:0;background:var(--bg);z-index:1}
+.filters{display:flex;flex-direction:column;gap:6px;padding:14px 16px 8px;position:sticky;top:0;background:var(--bg);z-index:1}
 .chip{min-height:36px;padding:0 10px;border-radius:6px;border:0;background:transparent;color:var(--mute);display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:500}
 .chip:hover{background:var(--card)}
 .chip[aria-pressed=true]{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--ink)}
@@ -99,3 +99,5 @@ footer{padding:16px 24px 24px;color:var(--mute);font-size:12px;margin-top:auto;l
 #key span{display:inline-flex;align-items:center;gap:6px}
 #key .dot{width:8px;height:8px}
 #mapwrap:has(#detail.on) #key{display:none}
+.chiprow{display:flex;flex-wrap:wrap;gap:2px}
+.chiprow+.chiprow{padding-top:6px;border-top:1px solid #f3f3f2}

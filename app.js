@@ -66,10 +66,13 @@ const icon = (p, s) => L.divIcon({ className: 'pin' + (s ? ' sel' : ''), html: p
 const markers = new Map();
 
 // ---------- state ----------
-let pins = [], sel = null, filter = 'all', placing = null, draft = null, loaded = false;
+let pins = [], sel = null, filter = 'all', dayF = 'all', placing = null, draft = null, loaded = false;
 const toast = m => { const t = $('toast'); t.textContent = m; t.style.display = 'block'; clearTimeout(toast.h); toast.h = setTimeout(() => t.style.display = 'none', 3500) };
 const sortKey = p => p.time || TYPES[p.type]?.def || '15:00';
-const shown = p => filter === 'all' || (filter === 'food' ? p.type !== 'place' : p.type === filter);
+const typeOk = p => filter === 'all' || (filter === 'food' ? p.type !== 'place' : p.type === filter);
+const dayKey = v => v === 'none' ? '' : v;
+const dayOk = p => dayF === 'all' || (p.day || '') === dayKey(dayF);
+const shown = p => typeOk(p) && dayOk(p);
 const who = p => p.by ? p.by : (String(p.id).startsWith('s-') ? 'starter idea' : 'someone');
 const gmaps = p => 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(p.name + ' ' + p.lat + ',' + p.lng);
 const safeLink = u => /^https:\/\//i.test(u || '') ? u : '';
@@ -77,13 +80,30 @@ const fmtTime = t => { if (!t) return ''; const [h, m] = t.split(':').map(Number
 const valid = p => p && typeof p.name === 'string' && p.name && isFinite(p.lat) && isFinite(p.lng);
 
 function renderFilters() {
+  const D = [['all', 'All days'], ['27', 'Sun 27'], ['28', 'Mon 28'], ['29', 'Tue 29'], ['none', 'Undecided']];
   const F = [['all', 'All'], ['food', 'All food'], ['breakfast', 'Breakfast'], ['lunch', 'Lunch'], ['dinner', 'Dinner'], ['place', 'Places']];
-  $('filters').innerHTML = F.map(([v, n]) => {
-    const c = v === 'all' ? pins.length : v === 'food' ? pins.filter(p => p.type !== 'place').length : pins.filter(p => p.type === v).length;
+  const days = D.map(([v, n]) => {
+    const c = pins.filter(p => v === 'all' || (p.day || '') === dayKey(v)).length;
+    return `<button class="chip" data-d="${v}" aria-pressed="${dayF === v}">${n} · ${c}</button>`;
+  }).join('');
+  const types = F.map(([v, n]) => {
+    const inDay = pins.filter(dayOk);
+    const c = v === 'all' ? inDay.length : v === 'food' ? inDay.filter(p => p.type !== 'place').length : inDay.filter(p => p.type === v).length;
     return `<button class="chip" data-f="${v}" aria-pressed="${filter === v}">${n} ${c}</button>`;
   }).join('');
+  $('filters').innerHTML = `<div class="chiprow" role="group" aria-label="Day">${days}</div><div class="chiprow" role="group" aria-label="Type">${types}</div>`;
 }
-$('filters').onclick = e => { const b = e.target.closest('[data-f]'); if (!b) return; filter = b.dataset.f; render() };
+$('filters').onclick = e => {
+  const d = e.target.closest('[data-d]');
+  if (d) { dayF = d.dataset.d; if (sel && !shown(pins.find(p => p.id === sel) || {})) sel = null; render(); fitShown(); return }
+  const b = e.target.closest('[data-f]'); if (!b) return; filter = b.dataset.f; render();
+};
+function fitShown() {
+  const ll = pins.filter(shown).map(p => [p.lat, p.lng]);
+  const anim = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (ll.length > 1) map.flyToBounds(ll, { padding: [60, 60], maxZoom: 15, duration: anim ? 0.6 : 0 });
+  else if (ll.length === 1) map.flyTo(ll[0], 15, { duration: anim ? 0.6 : 0 });
+}
 
 function renderMarkers() {
   const want = new Set(pins.filter(shown).map(p => p.id));
@@ -110,10 +130,10 @@ function item(p) {
 }
 
 function renderList() {
-  $('days').innerHTML = DAYS.map(([d, n]) => {
+  $('days').innerHTML = DAYS.filter(([d]) => dayF === 'all' || d === dayKey(dayF)).map(([d, n]) => {
     const all = pins.filter(p => (p.day || '') === d);
-    const list = all.filter(shown).sort((a, b) => sortKey(a).localeCompare(sortKey(b)) || (b.votes?.length || 0) - (a.votes?.length || 0));
-    if (d === '' && !all.length) return '';
+    const list = all.filter(typeOk).sort((a, b) => sortKey(a).localeCompare(sortKey(b)) || (b.votes?.length || 0) - (a.votes?.length || 0));
+    if (d === '' && !all.length && dayF === 'all') return '';
     const np = all.filter(p => p.type === 'place').length;
     const slots = d ? `<div class="slots">${['breakfast', 'lunch', 'dinner'].map(t => { const c = all.filter(p => p.type === t).length, ok = c > 0; return `<span class="slot ${t}${ok ? ' ok' : ''}">${TYPES[t].n} ${c}</span>` }).join('')}<span class="slot${np ? ' ok' : ''}">Places ${np}</span></div>` : '';
     return `<section class="day${d ? "" : " undecided"}"><h2>${n}</h2>${slots}<ul>${list.map(item).join('') || `<li class="empty">${loaded ? 'Nothing here yet. Add a pin and pick this day.' : ''}</li>`}</ul></section>`;
@@ -169,7 +189,7 @@ map.on('click', e => {
   if (!placing) { if (sel) select(null); return }
   const { lat, lng } = e.latlng, mode = placing; setPlacing(null);
   if (mode === 'move' && draft) { draft.lat = lat; draft.lng = lng; openForm(null, draft) }
-  else openForm(null, { lat, lng, type: filter in TYPES ? filter : '', day: '' });
+  else openForm(null, { lat, lng, type: filter in TYPES ? filter : '', day: ['27', '28', '29'].includes(dayF) ? dayF : '' });
 });
 
 // ---------- search (OpenStreetMap Nominatim; one request per search, never per keystroke) ----------
@@ -194,7 +214,7 @@ $('results').addEventListener('click', e => {
   const b = e.target.closest('[data-hit]'); if (!b) return;
   const x = search.hits[+b.dataset.hit]; $('results').hidden = true;
   const lat = +x.lat, lng = +x.lon; map.flyTo([lat, lng], 16, { duration: 0.5 });
-  openForm(null, { lat, lng, name: (x.name || x.display_name.split(',')[0]).slice(0, 80), type: filter in TYPES ? filter : '', day: '' });
+  openForm(null, { lat, lng, name: (x.name || x.display_name.split(',')[0]).slice(0, 80), type: filter in TYPES ? filter : '', day: ['27', '28', '29'].includes(dayF) ? dayF : '' });
 });
 document.addEventListener('click', e => { if (!e.target.closest('#search')) $('results').hidden = true });
 $('q').addEventListener('keydown', e => { if (e.key === 'Escape') $('results').hidden = true });

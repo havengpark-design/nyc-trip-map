@@ -95,3 +95,7 @@ footer{padding:16px 24px 24px;color:var(--mute);font-size:12px;margin-top:auto;l
 @media(prefers-reduced-motion:reduce){.pin svg{transition:none}}
 .btn.del{color:var(--d)}
 .day.undecided::before{border-top:2px dotted #dededc}
+#key{position:absolute;left:12px;bottom:24px;z-index:500;display:flex;flex-wrap:wrap;gap:4px 14px;padding:8px 12px;border-radius:10px;background:rgba(255,255,255,.92);border:1px solid var(--line);box-shadow:0 1px 3px rgba(0,0,0,.08);font-size:13px;color:var(--ink)}
+#key span{display:inline-flex;align-items:center;gap:6px}
+#key .dot{width:8px;height:8px}
+#mapwrap:has(#detail.on) #key{display:none}

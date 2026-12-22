@@ -13,30 +13,27 @@
 <header>
 <div>
 <h1>NYC, Dec 27–29</h1>
-<p>Where we're eating and what we're seeing.</p>
+<p>Our winter eating plan. Drop a pin, pick a day, +1 what you want.</p>
 </div>
-<div class="seg" id="daySeg" role="group" aria-label="Show day"></div>
+<div class="legend"><span><i class="dot t-breakfast"></i>Breakfast</span><span><i class="dot t-lunch"></i>Lunch</span><span><i class="dot t-dinner"></i>Dinner</span><span><i class="dot t-place"></i>Places</span></div>
 </header>
 <main>
 <div id="mapwrap">
 <div id="map" aria-label="Map of New York City with trip pins"></div>
 <form id="search" role="search">
-<div class="sbox glass">
-<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="5.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M11 11l3.5 3.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
-<input id="q" type="search" placeholder="Search restaurants and places" autocomplete="off" aria-label="Search places in NYC">
+<input id="q" type="search" placeholder="Search a restaurant or place…" autocomplete="off" aria-label="Search places in NYC">
 <button type="submit" class="sbtn">Search</button>
-</div>
-<ul id="results" class="glass" hidden></ul>
+<ul id="results" hidden></ul>
 </form>
-<div class="tools"><button class="addbtn" id="add" aria-pressed="false">+ Drop pin</button></div>
-<div id="hint" class="glass">Tap the map where it is</div>
-<div id="detail" class="glass" aria-live="polite"></div>
+<div class="tools">
+<button class="addbtn" id="add" aria-pressed="false">+ Drop pin</button>
+</div>
+<div id="hint">Tap the map where it is</div>
+<div id="detail" aria-live="polite"></div>
 </div>
 <aside>
-<div class="bar">
-<div class="seg small" id="filters" role="group" aria-label="Show type"></div>
-<div class="me">Adding as <button id="whoami" class="link">set your name</button></div>
-</div>
+<div class="me">You are <button id="whoami" class="link">set your name</button></div>
+<div class="filters" id="filters"></div>
 <div id="status">Loading pins…</div>
 <div id="days"></div>
 <footer>
@@ -51,10 +48,10 @@ Map © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contr
 <h3 id="ftitle">New pin</h3>
 <label>Name<input id="fname" required maxlength="80" placeholder="e.g. Russ &amp; Daughters"></label>
 <div class="types" role="radiogroup" aria-label="Type">
-<label><input type="radio" name="type" id="ty-breakfast" value="breakfast"><i class="ic sm t-breakfast">B</i>Breakfast</label>
-<label><input type="radio" name="type" id="ty-lunch" value="lunch"><i class="ic sm t-lunch">L</i>Lunch</label>
-<label><input type="radio" name="type" id="ty-dinner" value="dinner"><i class="ic sm t-dinner">D</i>Dinner</label>
-<label><input type="radio" name="type" id="ty-place" value="place"><i class="ic sm t-place">•</i>Place</label>
+<label><input type="radio" name="type" id="ty-breakfast" value="breakfast"><i class="dot t-breakfast"></i>Breakfast</label>
+<label><input type="radio" name="type" id="ty-lunch" value="lunch"><i class="dot t-lunch"></i>Lunch</label>
+<label><input type="radio" name="type" id="ty-dinner" value="dinner"><i class="dot t-dinner"></i>Dinner</label>
+<label><input type="radio" name="type" id="ty-place" value="place"><i class="dot t-place"></i>Place</label>
 </div>
 <div class="two">
 <label>Day<select id="fday"><option value="">Not decided</option><option value="27">Sun, Dec 27</option><option value="28">Mon, Dec 28</option><option value="29">Tue, Dec 29</option></select></label>

@@ -66,13 +66,10 @@ const icon = (p, s) => L.divIcon({ className: 'pin' + (s ? ' sel' : ''), html: p
 const markers = new Map();
 
 // ---------- state ----------
-let pins = [], sel = null, filter = 'all', dayF = 'all', placing = null, draft = null, loaded = false;
+let pins = [], sel = null, filter = 'all', placing = null, draft = null, loaded = false;
 const toast = m => { const t = $('toast'); t.textContent = m; t.style.display = 'block'; clearTimeout(toast.h); toast.h = setTimeout(() => t.style.display = 'none', 3500) };
 const sortKey = p => p.time || TYPES[p.type]?.def || '15:00';
-const typeOk = p => filter === 'all' || p.type === filter;
-const dayOk = p => dayF === 'all' || (p.day || '') === (dayF === 'none' ? '' : dayF);
-const shown = p => typeOk(p) && dayOk(p);
-const icHtml = (t, cls = '') => { const T = TYPES[t] || TYPES.place; return `<i class="ic ${cls} t-${esc(t)}">${T.t || '•'}</i>` };
+const shown = p => filter === 'all' || (filter === 'food' ? p.type !== 'place' : p.type === filter);
 const who = p => p.by ? p.by : (String(p.id).startsWith('s-') ? 'starter idea' : 'someone');
 const gmaps = p => 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(p.name + ' ' + p.lat + ',' + p.lng);
 const safeLink = u => /^https:\/\//i.test(u || '') ? u : '';
@@ -80,24 +77,13 @@ const fmtTime = t => { if (!t) return ''; const [h, m] = t.split(':').map(Number
 const valid = p => p && typeof p.name === 'string' && p.name && isFinite(p.lat) && isFinite(p.lng);
 
 function renderFilters() {
-  const F = [['all', 'All'], ['breakfast', 'Breakfast'], ['lunch', 'Lunch'], ['dinner', 'Dinner'], ['place', 'Places']];
+  const F = [['all', 'All'], ['food', 'All food'], ['breakfast', 'Breakfast'], ['lunch', 'Lunch'], ['dinner', 'Dinner'], ['place', 'Places']];
   $('filters').innerHTML = F.map(([v, n]) => {
-    const c = pins.filter(p => dayOk(p) && (v === 'all' || p.type === v)).length;
-    return `<button data-f="${v}" aria-pressed="${filter === v}">${n}<span class="n">${c}</span></button>`;
-  }).join('');
-  const D = [['all', 'All days'], ['27', 'Sun 27'], ['28', 'Mon 28'], ['29', 'Tue 29'], ['none', 'Undecided']];
-  $('daySeg').innerHTML = D.map(([v, n]) => {
-    const c = pins.filter(p => v === 'all' || (p.day || '') === (v === 'none' ? '' : v)).length;
-    return `<button data-d="${v}" aria-pressed="${dayF === v}">${n}<span class="n">${c}</span></button>`;
+    const c = v === 'all' ? pins.length : v === 'food' ? pins.filter(p => p.type !== 'place').length : pins.filter(p => p.type === v).length;
+    return `<button class="chip" data-f="${v}" aria-pressed="${filter === v}">${TYPES[v] ? `<i class="dot t-${v}"></i>` : ''}${n} ${c}</button>`;
   }).join('');
 }
 $('filters').onclick = e => { const b = e.target.closest('[data-f]'); if (!b) return; filter = b.dataset.f; render() };
-$('daySeg').onclick = e => { const b = e.target.closest('[data-d]'); if (!b) return; dayF = b.dataset.d; render(); fitShown() };
-function fitShown() {
-  const ll = pins.filter(shown).map(p => [p.lat, p.lng]);
-  if (ll.length > 1) map.flyToBounds(ll, { padding: [70, 70], maxZoom: 15, duration: 0.6 });
-  else if (ll.length === 1) map.flyTo(ll[0], 15, { duration: 0.6 });
-}
 
 function renderMarkers() {
   const want = new Set(pins.filter(shown).map(p => p.id));
@@ -120,30 +106,27 @@ function renderMarkers() {
 
 function item(p) {
   const T = TYPES[p.type] || TYPES.place, v = p.votes || [], on = v.includes(myId);
-  return `<li class="item${p.id === sel ? ' sel' : ''}" data-id="${esc(p.id)}">${icHtml(p.type)}<div><b>${esc(p.name)}</b><small>${T.n}${p.time ? ' · ' + fmtTime(p.time) : ''} · ${esc(who(p))}</small>${p.notes ? `<small class="note">${esc(p.notes)}</small>` : ''}</div><button class="vote${on ? ' on' : ''}" data-vote="${esc(p.id)}" aria-pressed="${on}" aria-label="Plus one ${esc(p.name)}">+1${v.length ? ' · ' + v.length : ''}</button></li>`;
+  return `<li class="item${p.id === sel ? ' sel' : ''}" data-id="${esc(p.id)}"><i class="dot t-${esc(p.type)}"></i><div><b>${esc(p.name)}</b><small>${T.n}${p.time ? ' · ' + fmtTime(p.time) : ''} · ${esc(who(p))}</small>${p.notes ? `<small>${esc(p.notes)}</small>` : ''}</div><button class="vote${on ? ' on' : ''}" data-vote="${esc(p.id)}" aria-pressed="${on}" aria-label="Plus one ${esc(p.name)}">+1${v.length ? ' · ' + v.length : ''}</button></li>`;
 }
 
 function renderList() {
-  const days = DAYS.filter(([d]) => dayF === 'all' || d === (dayF === 'none' ? '' : dayF));
-  $('days').innerHTML = days.map(([d, n]) => {
+  $('days').innerHTML = DAYS.map(([d, n]) => {
     const all = pins.filter(p => (p.day || '') === d);
-    const list = all.filter(typeOk).sort((a, b) => sortKey(a).localeCompare(sortKey(b)) || (b.votes?.length || 0) - (a.votes?.length || 0));
-    if (d === '' && !all.length && dayF === 'all') return '';
-    const nf = all.filter(p => p.type !== 'place').length, np = all.length - nf;
-    const count = all.length ? `${nf} food · ${np} ${np === 1 ? 'place' : 'places'}` : '';
-    const slots = d ? `<div class="slots">${['breakfast', 'lunch', 'dinner'].map(t => { const ok = all.some(p => p.type === t); return `<div class="slot ${t}${ok ? ' ok' : ''}"><i class="ic sm">${TYPES[t].t}</i>${ok ? TYPES[t].n : TYPES[t].n + ' open'}</div>` }).join('')}</div>` : '';
-    const rows = list.map(item).join('') || `<li class="empty">${loaded ? (all.length ? 'Nothing of this type on this day.' : 'Nothing planned yet. Search or drop a pin, then pick this day.') : ''}</li>`;
-    return `<section class="day"><div class="dhead"><h2>${n}</h2><small>${count}</small></div><div class="group">${slots}<ul>${rows}</ul></div></section>`;
+    const list = all.filter(shown).sort((a, b) => sortKey(a).localeCompare(sortKey(b)) || (b.votes?.length || 0) - (a.votes?.length || 0));
+    if (d === '' && !all.length) return '';
+    const np = all.filter(p => p.type === 'place').length;
+    const slots = d ? `<div class="slots">${['breakfast', 'lunch', 'dinner'].map(t => { const ok = all.some(p => p.type === t); return `<span class="slot ${t}${ok ? ' ok' : ''}">${TYPES[t].n}${ok ? '' : ' open'}</span>` }).join('')}<span class="slot">${np} ${np === 1 ? 'place' : 'places'}</span></div>` : '';
+    return `<section class="day"><h2>${n}</h2>${slots}<ul>${list.map(item).join('') || `<li class="empty">${loaded ? 'Nothing here yet. Add a pin and pick this day.' : ''}</li>`}</ul></section>`;
   }).join('');
 }
 
 function renderDetail() {
   const p = pins.find(x => x.id === sel), el = $('detail');
-  if (!p) { el.className = 'glass'; el.innerHTML = ''; return }
+  if (!p) { el.className = ''; el.innerHTML = ''; return }
   const T = TYPES[p.type] || TYPES.place, v = p.votes || [], on = v.includes(myId), day = (DAYS.find(x => x[0] === (p.day || '')) || DAYS[3])[1], lk = safeLink(p.link);
-  el.className = 'glass on';
-  el.innerHTML = `<div class="top">${icHtml(p.type)}<div><h3>${esc(p.name)}</h3><div class="meta">${T.n} · ${esc(day)}${p.time ? ' · ' + fmtTime(p.time) : ''} · ${esc(who(p))}</div></div></div>${p.notes ? `<p class="notes">${esc(p.notes)}</p>` : ''}
-  <div class="row"><button class="btn${on ? ' pri' : ''}" data-vote="${esc(p.id)}">+1${v.length ? ' · ' + v.length : ''}</button><button class="btn" data-edit="${esc(p.id)}">Edit</button><a class="btn" href="${esc(gmaps(p))}" target="_blank" rel="noopener">Google Maps</a>${lk ? `<a class="btn" href="${esc(lk)}" target="_blank" rel="noopener">Link</a>` : ''}<button class="btn del" data-del="${esc(p.id)}">Delete</button><button class="btn x" data-close aria-label="Close">✕</button></div>`;
+  el.className = 'on';
+  el.innerHTML = `<h3><i class="dot t-${esc(p.type)}"></i>${esc(p.name)}</h3><div class="meta">${T.n} · ${esc(day)}${p.time ? ' · ' + fmtTime(p.time) : ''} · ${esc(who(p))}</div>${p.notes ? `<p class="notes">${esc(p.notes)}</p>` : ''}
+  <div class="row"><button class="btn${on ? ' voted' : ''}" data-vote="${esc(p.id)}">+1${v.length ? ' · ' + v.length : ''}</button><button class="btn" data-edit="${esc(p.id)}">Edit</button><a class="btn" href="${esc(gmaps(p))}" target="_blank" rel="noopener">Google Maps</a>${lk ? `<a class="btn" href="${esc(lk)}" target="_blank" rel="noopener">Link</a>` : ''}<button class="btn del" data-del="${esc(p.id)}">Delete</button><button class="btn x" data-close aria-label="Close">✕</button></div>`;
 }
 
 function renderStatus() {
@@ -186,7 +169,7 @@ map.on('click', e => {
   if (!placing) { if (sel) select(null); return }
   const { lat, lng } = e.latlng, mode = placing; setPlacing(null);
   if (mode === 'move' && draft) { draft.lat = lat; draft.lng = lng; openForm(null, draft) }
-  else openForm(null, { lat, lng, type: filter in TYPES ? filter : '', day: ['27', '28', '29'].includes(dayF) ? dayF : '' });
+  else openForm(null, { lat, lng, type: filter in TYPES ? filter : '', day: '' });
 });
 
 // ---------- search (OpenStreetMap Nominatim; one request per search, never per keystroke) ----------
@@ -211,7 +194,7 @@ $('results').addEventListener('click', e => {
   const b = e.target.closest('[data-hit]'); if (!b) return;
   const x = search.hits[+b.dataset.hit]; $('results').hidden = true;
   const lat = +x.lat, lng = +x.lon; map.flyTo([lat, lng], 16, { duration: 0.5 });
-  openForm(null, { lat, lng, name: (x.name || x.display_name.split(',')[0]).slice(0, 80), type: filter in TYPES ? filter : '', day: ['27', '28', '29'].includes(dayF) ? dayF : '' });
+  openForm(null, { lat, lng, name: (x.name || x.display_name.split(',')[0]).slice(0, 80), type: filter in TYPES ? filter : '', day: '' });
 });
 document.addEventListener('click', e => { if (!e.target.closest('#search')) $('results').hidden = true });
 $('q').addEventListener('keydown', e => { if (e.key === 'Escape') $('results').hidden = true });

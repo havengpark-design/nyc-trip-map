@@ -95,3 +95,4 @@ footer{padding:16px 24px 24px;color:var(--mute);font-size:12px;margin-top:auto;l
 @media(max-width:860px){main{grid-template-columns:minmax(0,1fr);height:auto}#mapwrap{height:64vh;min-height:400px}aside{border-left:0;border-top:1px solid var(--line);overflow:visible}.filters{position:static}}
 @media(prefers-reduced-motion:reduce){.pin svg{transition:none}}
 .btn.del{color:var(--d)}
+.day.undecided::before{border-top:2px dotted #dededc}

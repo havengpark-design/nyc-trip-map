@@ -116,7 +116,7 @@ function renderList() {
     if (d === '' && !all.length) return '';
     const np = all.filter(p => p.type === 'place').length;
     const slots = d ? `<div class="slots">${['breakfast', 'lunch', 'dinner'].map(t => { const ok = all.some(p => p.type === t); return `<span class="slot ${t}${ok ? ' ok' : ''}">${TYPES[t].n}${ok ? '' : ' open'}</span>` }).join('')}<span class="slot">${np} ${np === 1 ? 'place' : 'places'}</span></div>` : '';
-    return `<section class="day"><h2>${n}</h2>${slots}<ul>${list.map(item).join('') || `<li class="empty">${loaded ? 'Nothing here yet. Add a pin and pick this day.' : ''}</li>`}</ul></section>`;
+    return `<section class="day${d ? "" : " undecided"}"><h2>${n}</h2>${slots}<ul>${list.map(item).join('') || `<li class="empty">${loaded ? 'Nothing here yet. Add a pin and pick this day.' : ''}</li>`}</ul></section>`;
   }).join('');
 }
 

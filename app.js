@@ -115,7 +115,7 @@ function renderList() {
     const list = all.filter(shown).sort((a, b) => sortKey(a).localeCompare(sortKey(b)) || (b.votes?.length || 0) - (a.votes?.length || 0));
     if (d === '' && !all.length) return '';
     const np = all.filter(p => p.type === 'place').length;
-    const slots = d ? `<div class="slots">${['breakfast', 'lunch', 'dinner'].map(t => { const c = all.filter(p => p.type === t).length, ok = c > 0; return `<span class="slot ${t}${ok ? ' ok' : ''}">${TYPES[t].n} ${c}</span>` }).join('')}<span class="slot">Places ${np}</span></div>` : '';
+    const slots = d ? `<div class="slots">${['breakfast', 'lunch', 'dinner'].map(t => { const c = all.filter(p => p.type === t).length, ok = c > 0; return `<span class="slot ${t}${ok ? ' ok' : ''}">${TYPES[t].n} ${c}</span>` }).join('')}<span class="slot${np ? ' ok' : ''}">Places ${np}</span></div>` : '';
     return `<section class="day${d ? "" : " undecided"}"><h2>${n}</h2>${slots}<ul>${list.map(item).join('') || `<li class="empty">${loaded ? 'Nothing here yet. Add a pin and pick this day.' : ''}</li>`}</ul></section>`;
   }).join('');
 }

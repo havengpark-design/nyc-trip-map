@@ -1,5 +1,3 @@
-import STARTERS from './starters.js';
-
 const $ = i => document.getElementById(i);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const TYPES = {
@@ -36,8 +34,7 @@ async function firebaseApi() {
     create: (id, data) => fs.setDoc(fs.doc(db, 'pins', id), data),
     update: (id, data) => fs.updateDoc(fs.doc(db, 'pins', id), data),
     remove: id => fs.deleteDoc(fs.doc(db, 'pins', id)),
-    vote: (id, on) => fs.updateDoc(fs.doc(db, 'pins', id), { votes: on ? fs.arrayUnion(myId) : fs.arrayRemove(myId) }),
-    bulk: async list => { const b = fs.writeBatch(db); for (const [id, d] of list) b.set(fs.doc(db, 'pins', id), d); await b.commit() }
+    vote: (id, on) => fs.updateDoc(fs.doc(db, "pins", id), { votes: on ? fs.arrayUnion(myId) : fs.arrayRemove(myId) })
   };
 }
 
@@ -51,8 +48,7 @@ function demoApi() {
     create: async (id, d) => { data[id] = d; emit() },
     update: async (id, d) => { data[id] = { ...data[id], ...d }; emit() },
     remove: async id => { delete data[id]; emit() },
-    vote: async (id, on) => { const v = new Set(data[id].votes || []); on ? v.add(myId) : v.delete(myId); data[id].votes = [...v]; emit() },
-    bulk: async list => { for (const [id, d] of list) data[id] = d; emit() }
+    vote: async (id, on) => { const v = new Set(data[id].votes || []); on ? v.add(myId) : v.delete(myId); data[id].votes = [...v]; emit() }
   };
 }
 
@@ -137,7 +133,7 @@ function renderStatus() {
   const s = $('status');
   if (!loaded) return;
   if (!pins.length) {
-    s.innerHTML = `No pins yet. Search for a place or tap “+ Drop pin” to start.<br><button class="btn" id="seed">Add ${STARTERS.length} starter ideas</button>`;
+    s.textContent = 'No pins yet. Search for a place or tap “+ Drop pin” to start.';
   } else s.innerHTML = SHARED ? '' : 'Demo mode: pins are saved in this browser only. Add the Firebase config to share them.';
 }
 
@@ -154,7 +150,6 @@ document.addEventListener('click', e => {
   const v = e.target.closest('[data-vote]'); if (v) { e.stopPropagation(); return vote(v.dataset.vote) }
   const ed = e.target.closest('[data-edit]'); if (ed) return openForm(pins.find(p => p.id === ed.dataset.edit));
   if (e.target.closest('[data-close]')) return select(null);
-  if (e.target.id === 'seed') return seed();
   const li = e.target.closest('li.item');
   if (li) { select(li.dataset.id); if (innerWidth <= 860) $('mapwrap').scrollIntoView({ behavior: 'smooth' }) }
 });
@@ -250,12 +245,6 @@ async function vote(id) {
   const on = !(p.votes || []).includes(myId);
   p.votes = on ? [...(p.votes || []), myId] : (p.votes || []).filter(x => x !== myId); render();
   try { await api.vote(id, on) } catch { toast('Could not save your +1') }
-}
-
-async function seed() {
-  const b = $('seed'); if (b) b.disabled = true;
-  try { await api.bulk(STARTERS.map(({ id, ...d }) => [id, { ...d, by: '', created: Date.now(), votes: [] }])); toast('Added starter ideas') }
-  catch (err) { toast('Could not add them: ' + (err?.message || 'unknown error')); if (b) b.disabled = false }
 }
 
 // ---------- name ----------

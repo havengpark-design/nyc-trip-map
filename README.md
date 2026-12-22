@@ -20,5 +20,4 @@ Until `config.js` is filled in, the site runs in demo mode and pins are saved on
 
 - `index.html`, `style.css`, `app.js`: the site
 - `config.js`: your Firebase project's web config (not secret; access is controlled by the rules)
-- `starters.js`: 17 starter ideas, offered once when the map is empty
 - `firestore.rules`: database rules that allow only well-formed pins

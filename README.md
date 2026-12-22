@@ -2,7 +2,7 @@
 
 A shared map for planning the trip. Anyone with the link can view, add, edit, delete and +1 pins, with no account needed.
 
-- **Pins:** breakfast, lunch, dinner and places, each assigned to a day.
+- **Pins:** breakfast, lunch, dinner, sweets and places, each assigned to a day.
 - **Search:** OpenStreetMap search finds places by name.
 - **Data:** pins are stored in Firebase Firestore (free tier) and update live for everyone.
 

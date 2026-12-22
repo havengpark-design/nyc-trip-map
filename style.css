@@ -1,7 +1,7 @@
 :root{color-scheme:light;
 --bg:#ffffff;--ink:#37352f;--mute:#8e8e93;
 --line:#ececeb;--card:#f7f7f5;--edge:#d2d4d7;
---b:#ff9f0a;--l:#34c759;--d:#ff3b30;--p:#007aff;--acc:#1d1d1f;--accink:#fff}
+--b:#ff9f0a;--l:#34c759;--d:#ff3b30;--p:#007aff;--s:#af52de;--acc:#1d1d1f;--accink:#fff}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Inter,"Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:clip}
 button,input,select,textarea{font:inherit;color:inherit}
@@ -14,7 +14,7 @@ header p{margin:4px 0 0;color:var(--mute);font-size:15px}
 .legend{display:flex;flex-wrap:wrap;gap:8px}
 .legend span{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--mute)}
 .dot{width:10px;height:10px;border-radius:50%;flex:none;display:inline-block}
-.t-breakfast{background:var(--b)}.t-lunch{background:var(--l)}.t-dinner{background:var(--d)}.t-place{background:var(--p)}
+.t-breakfast{background:var(--b)}.t-lunch{background:var(--l)}.t-dinner{background:var(--d)}.t-place{background:var(--p)}.t-sweets{background:var(--s)}
 main{display:grid;grid-template-columns:minmax(0,1fr) 400px;height:calc(100vh - 110px);height:calc(100dvh - 110px);min-height:560px}
 #mapwrap{position:relative;overflow:hidden}
 #map{position:absolute;inset:0;background:var(--card)}
@@ -82,7 +82,7 @@ dialog h3{margin:0;font-size:20px;font-weight:600;letter-spacing:-.01em}
 label{display:grid;gap:4px;font-size:13px;font-weight:500;color:var(--mute)}
 input,select,textarea{font-size:16px;padding:10px 12px;border-radius:8px;border:1px solid var(--line);background:var(--card);min-height:44px;font-weight:400;color:var(--ink)}
 textarea{min-height:72px;resize:vertical}
-.types{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.types{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
 .types label{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 4px;border:1px solid var(--line);border-radius:8px;color:var(--ink);cursor:pointer;font-size:13px;position:relative}
 .types input{position:absolute;opacity:0;width:1px;height:1px}
 .types label:has(input:checked){border-color:var(--ink);background:var(--card)}

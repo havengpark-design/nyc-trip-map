@@ -4,6 +4,7 @@ const TYPES = {
   breakfast: { n: 'Breakfast', c: '#ff9f0a', t: 'B', def: '09:00' },
   lunch: { n: 'Lunch', c: '#34c759', t: 'L', def: '12:30' },
   dinner: { n: 'Dinner', c: '#ff3b30', t: 'D', def: '19:00' },
+  sweets: { n: 'Sweets', c: '#af52de', t: 'S', def: '15:30' },
   place: { n: 'Place', c: '#007aff', t: '', def: '15:00' }
 };
 const DAYS = [['27', 'Sun, Dec 27'], ['28', 'Mon, Dec 28'], ['29', 'Tue, Dec 29'], ['', 'Not decided yet']];
@@ -81,7 +82,7 @@ const valid = p => p && typeof p.name === 'string' && p.name && isFinite(p.lat) 
 
 function renderFilters() {
   const D = [['all', 'All days'], ['27', 'Sun 27'], ['28', 'Mon 28'], ['29', 'Tue 29'], ['none', 'Undecided']];
-  const F = [['all', 'All'], ['food', 'All food'], ['breakfast', 'Breakfast'], ['lunch', 'Lunch'], ['dinner', 'Dinner'], ['place', 'Places']];
+  const F = [['all', 'All'], ['food', 'All food'], ['breakfast', 'Breakfast'], ['lunch', 'Lunch'], ['dinner', 'Dinner'], ['sweets', 'Sweets'], ['place', 'Places']];
   const days = D.map(([v, n]) => {
     const c = pins.filter(p => v === 'all' || (p.day || '') === dayKey(v)).length;
     return `<button class="chip" data-d="${v}" aria-pressed="${dayF === v}">${n} · ${c}</button>`;
@@ -135,7 +136,7 @@ function renderList() {
     const list = all.filter(typeOk).sort((a, b) => sortKey(a).localeCompare(sortKey(b)) || (b.votes?.length || 0) - (a.votes?.length || 0));
     if (d === '' && !all.length && dayF === 'all') return '';
     const np = all.filter(p => p.type === 'place').length;
-    const slots = d ? `<div class="slots">${['breakfast', 'lunch', 'dinner'].map(t => { const c = all.filter(p => p.type === t).length, ok = c > 0; return `<span class="slot ${t}${ok ? ' ok' : ''}">${TYPES[t].n} ${c}</span>` }).join('')}<span class="slot${np ? ' ok' : ''}">Places ${np}</span></div>` : '';
+    const slots = d ? `<div class="slots">${['breakfast', 'lunch', 'dinner', 'sweets'].map(t => { const c = all.filter(p => p.type === t).length, ok = c > 0; return `<span class="slot ${t}${ok ? ' ok' : ''}">${TYPES[t].n} ${c}</span>` }).join('')}<span class="slot${np ? ' ok' : ''}">Places ${np}</span></div>` : '';
     return `<section class="day${d ? "" : " undecided"}"><h2>${n}</h2>${slots}<ul>${list.map(item).join('') || `<li class="empty">${loaded ? 'Nothing here yet. Add a pin and pick this day.' : ''}</li>`}</ul></section>`;
   }).join('');
 }

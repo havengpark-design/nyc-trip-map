@@ -62,8 +62,8 @@ aside{border-left:1px solid var(--line);overflow:auto;display:flex;flex-directio
 .day{padding:20px 16px 12px;position:relative}
 .day+.day::before{content:"";position:absolute;top:0;left:24px;right:24px;border-top:1px solid #f3f3f2}
 .day h2{margin:0 8px;font-size:18px;line-height:1.2;font-weight:600;letter-spacing:-.01em}
-.slots{display:flex;gap:6px;margin:8px 8px 6px;flex-wrap:wrap}
-.slot{font-size:13px;padding:3px 9px;border-radius:6px;background:#f4f4f3;color:var(--mute)}
+.slots{display:flex;gap:4px 16px;margin:6px 8px 8px;flex-wrap:wrap}
+.slot{font-size:13px;color:var(--mute)}
 .slot.ok{color:var(--ink);font-weight:500}
 ul{list-style:none;margin:0;padding:0}
 li.item{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 10px;padding:8px;border-radius:6px;cursor:pointer;align-items:start}

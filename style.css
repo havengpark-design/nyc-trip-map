@@ -51,8 +51,8 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 400px;height:calc(100vh - 
 .btn.x{margin-left:auto}
 .link{border:0;background:none;padding:0;text-decoration:underline;text-underline-offset:3px;color:var(--ink);font-weight:500;min-height:32px}
 aside{border-left:1px solid var(--line);overflow:auto;display:flex;flex-direction:column}
-.me{padding:12px 24px 0;color:var(--mute);font-size:14px}
-.filters{display:flex;flex-wrap:wrap;gap:2px;padding:8px 16px 12px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:1}
+.me{padding:2px 24px 14px;color:var(--mute);font-size:14px;border-bottom:1px solid var(--line)}
+.filters{display:flex;flex-wrap:wrap;gap:2px;padding:14px 16px 8px;position:sticky;top:0;background:var(--bg);z-index:1}
 .chip{min-height:36px;padding:0 10px;border-radius:6px;border:0;background:transparent;color:var(--mute);display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:500}
 .chip:hover{background:var(--card)}
 .chip[aria-pressed=true]{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--ink)}

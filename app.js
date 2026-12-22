@@ -80,7 +80,7 @@ function renderFilters() {
   const F = [['all', 'All'], ['food', 'All food'], ['breakfast', 'Breakfast'], ['lunch', 'Lunch'], ['dinner', 'Dinner'], ['place', 'Places']];
   $('filters').innerHTML = F.map(([v, n]) => {
     const c = v === 'all' ? pins.length : v === 'food' ? pins.filter(p => p.type !== 'place').length : pins.filter(p => p.type === v).length;
-    return `<button class="chip" data-f="${v}" aria-pressed="${filter === v}">${TYPES[v] ? `<i class="dot t-${v}"></i>` : ''}${n} ${c}</button>`;
+    return `<button class="chip" data-f="${v}" aria-pressed="${filter === v}">${n} ${c}</button>`;
   }).join('');
 }
 $('filters').onclick = e => { const b = e.target.closest('[data-f]'); if (!b) return; filter = b.dataset.f; render() };

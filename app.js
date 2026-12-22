@@ -126,7 +126,7 @@ function renderDetail() {
   const T = TYPES[p.type] || TYPES.place, v = p.votes || [], on = v.includes(myId), day = (DAYS.find(x => x[0] === (p.day || '')) || DAYS[3])[1], lk = safeLink(p.link);
   el.className = 'on';
   el.innerHTML = `<h3><i class="dot t-${esc(p.type)}"></i>${esc(p.name)}</h3><div class="meta">${T.n} · ${esc(day)}${p.time ? ' · ' + fmtTime(p.time) : ''} · ${esc(who(p))}</div>${p.notes ? `<p class="notes">${esc(p.notes)}</p>` : ''}
-  <div class="row"><button class="btn${on ? ' voted' : ''}" data-vote="${esc(p.id)}">+1${v.length ? ' · ' + v.length : ''}</button><button class="btn" data-edit="${esc(p.id)}">Edit</button><a class="btn" href="${esc(gmaps(p))}" target="_blank" rel="noopener">Google Maps</a>${lk ? `<a class="btn" href="${esc(lk)}" target="_blank" rel="noopener">Link</a>` : ''}<button class="btn x" data-close aria-label="Close">✕</button></div>`;
+  <div class="row"><button class="btn${on ? ' voted' : ''}" data-vote="${esc(p.id)}">+1${v.length ? ' · ' + v.length : ''}</button><button class="btn" data-edit="${esc(p.id)}">Edit</button><a class="btn" href="${esc(gmaps(p))}" target="_blank" rel="noopener">Google Maps</a>${lk ? `<a class="btn" href="${esc(lk)}" target="_blank" rel="noopener">Link</a>` : ''}<button class="btn del" data-del="${esc(p.id)}">Delete</button><button class="btn x" data-close aria-label="Close">✕</button></div>`;
 }
 
 function renderStatus() {
@@ -150,6 +150,7 @@ document.addEventListener('click', e => {
   const v = e.target.closest('[data-vote]'); if (v) { e.stopPropagation(); return vote(v.dataset.vote) }
   const ed = e.target.closest('[data-edit]'); if (ed) return openForm(pins.find(p => p.id === ed.dataset.edit));
   if (e.target.closest('[data-close]')) return select(null);
+  const dl = e.target.closest('[data-del]'); if (dl) return delPin(dl);
   const li = e.target.closest('li.item');
   if (li) { select(li.dataset.id); if (innerWidth <= 860) $('mapwrap').scrollIntoView({ behavior: 'smooth' }) }
 });
@@ -239,6 +240,12 @@ $('fdel').onclick = async () => {
   if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Tap again to delete'; setTimeout(() => { b.dataset.sure = ''; b.textContent = 'Delete' }, 3000); return }
   try { await api.remove(id); draft = null; dlg.close(); sel = null; render(); toast('Pin deleted') } catch (err) { toast('Could not delete: ' + (err?.message || 'unknown error')) }
 };
+
+async function delPin(b) {
+  if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Tap again to delete'; setTimeout(() => { if (b.isConnected) { b.dataset.sure = ''; b.textContent = 'Delete' } }, 3000); return }
+  const id = b.dataset.del, p = pins.find(x => x.id === id);
+  try { await api.remove(id); if (sel === id) sel = null; render(); toast(`Deleted ${p ? p.name : 'pin'}`) } catch (err) { toast('Could not delete: ' + (err?.message || 'unknown error')) }
+}
 
 async function vote(id) {
   const p = pins.find(x => x.id === id); if (!p || !api) return;

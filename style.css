@@ -1,7 +1,7 @@
-:root{color-scheme:light dark;
---bg:light-dark(#ffffff,#191919);--ink:light-dark(#37352f,#e6e6e4);--mute:light-dark(#8e8e93,#8e8e93);
---line:light-dark(#ececeb,#2c2c2c);--card:light-dark(#f7f7f5,#222222);--edge:light-dark(#d2d4d7,#3a3a3a);
---b:#ff9f0a;--l:#34c759;--d:#ff3b30;--p:#007aff;--acc:light-dark(#1d1d1f,#f5f5f7);--accink:light-dark(#fff,#1d1d1f)}
+:root{color-scheme:light;
+--bg:#ffffff;--ink:#37352f;--mute:#8e8e93;
+--line:#ececeb;--card:#f7f7f5;--edge:#d2d4d7;
+--b:#ff9f0a;--l:#34c759;--d:#ff3b30;--p:#007aff;--acc:#1d1d1f;--accink:#fff}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Inter,"Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:clip}
 button,input,select,textarea{font:inherit;color:inherit}
@@ -19,7 +19,6 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 400px;height:calc(100vh - 
 #mapwrap{position:relative;overflow:hidden}
 #map{position:absolute;inset:0;background:var(--card)}
 .osm{filter:grayscale(1) contrast(.88) brightness(1.06)}
-@media(prefers-color-scheme:dark){.osm{filter:grayscale(1) invert(1) contrast(.85) brightness(.9)}}
 .leaflet-container{font:inherit}
 .leaflet-control-zoom a{color:var(--ink)!important;background:var(--bg)!important;border-color:var(--line)!important}
 .leaflet-bar{border:1px solid var(--line)!important;box-shadow:0 1px 3px rgba(0,0,0,.08)!important;border-radius:10px!important;overflow:hidden}
@@ -94,3 +93,4 @@ textarea{min-height:72px;resize:vertical}
 footer{padding:16px 24px 24px;color:var(--mute);font-size:12px;margin-top:auto;line-height:1.6}
 @media(max-width:860px){main{grid-template-columns:minmax(0,1fr);height:auto}#mapwrap{height:64vh;min-height:400px}aside{border-left:0;border-top:1px solid var(--line);overflow:visible}.filters{position:static}}
 @media(prefers-reduced-motion:reduce){.pin svg{transition:none}}
+.btn.del{color:var(--d)}

@@ -196,8 +196,33 @@ map.on('click', e => {
 // ---------- search (OpenStreetMap Nominatim; one request per search, never per keystroke) ----------
 let lastSearch = 0, missed = ''; // missed: a name that had no match, reused when its address is searched next
 const row = html => `<li><small style="padding:8px 10px">${html}</small></li>`;
-const isAddr = x => !x.name && /^\d/.test(x.display_name);
-const hitName = x => x.name || (isAddr(x) ? x.display_name.split(',').slice(0, 2).join('') : x.display_name.split(',')[0]);
+const hitName = x => x.address1 || x.name || x.display_name.split(',')[0];
+const ORD = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth', 'eleventh', 'twelfth'];
+const NTH = ['1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th', '9th', '10th', '11th', '12th'];
+// Splits "Name, 271 5th Ave, ..." and tidies an address into a form the map data understands.
+function parseQuery(q) {
+  const m = q.match(/^([^\d,][^,]*),\s*(\d.+)$/);
+  let text = m ? m[2] : q;
+  const num = (text.match(/^(\d+(?:-\d+)?)\s+\S/) || [])[1];
+  if (num) text = text
+    .replace(/,?\s*(#\s*\w+|\b(ground|lower|\d+(st|nd|rd|th))\s+(floor|fl|level)\b\.?|\b(suite|ste|unit|apt|floor|fl)\b\.?\s*#?\w+)/gi, '')
+    .replace(/\b(\w+)(?=\s+(ave|avenue|st|street)\b)/gi, w => NTH[ORD.indexOf(w.toLowerCase())] || w);
+  return { text, num, name: m ? m[1].trim() : '', zip: (text.match(/\b1[01]\d{3}\b(?!\s+\w+\s+(st|ave))/) || [])[0] };
+}
+// For an address search: the exact address first, then businesses in that building. Null if it isn't an address.
+function addressHits(list, { num, zip }, q) {
+  const same = list.filter(x => num && x.address?.house_number === num && x.address.road);
+  if (!same.length || (list[0].name && q.toLowerCase().startsWith(list[0].name.toLowerCase()))) return null;
+  const inZip = same.filter(x => x.address.postcode === zip), pool = inZip.length ? inZip : same;
+  const area = x => x.address.neighbourhood || x.address.quarter || x.address.suburb || '';
+  const seen = new Set(), out = [];
+  for (const x of pool) {
+    const key = x.address.road + (inZip.length ? '' : x.address.postcode);
+    if (seen.has(key)) continue; seen.add(key);
+    out.push({ lat: x.lat, lon: x.lon, address1: `${num} ${x.address.road}`, sub: [area(x), x.address.city_district || x.address.borough || x.address.suburb, x.address.postcode].filter((v, i, a) => v && a.indexOf(v) === i).join(', ') });
+  }
+  return [...out, ...pool.filter(x => x.name).map(x => ({ ...x, sub: `Business at ${num} ${x.address.road}` }))];
+}
 const inNYC = (lat, lng) => lat > 40.49 && lat < 40.92 && lng > -74.26 && lng < -73.68;
 // A full Google Maps link carries the place's name and coordinates.
 function fromGoogleLink(q) {
@@ -223,24 +248,27 @@ $('search').addEventListener('submit', async e => {
     out.innerHTML = row(g ? 'That link is outside NYC.' : 'That link has no location in it. Open it in a browser and copy the long link, or paste the address instead.');
     return;
   }
+  const pq = parseQuery(q);
   const wait = 1100 - (Date.now() - lastSearch); if (wait > 0) await new Promise(r => setTimeout(r, wait));
   lastSearch = Date.now();
   out.hidden = false; out.innerHTML = '<li><small style="padding:8px 10px">Searching…</small></li>';
   try {
-    const u = 'https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&bounded=1&viewbox=-74.26,40.92,-73.68,40.49&q=' + encodeURIComponent(q);
+    const u = 'https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=6&bounded=1&viewbox=-74.26,40.92,-73.68,40.49&q=' + encodeURIComponent(pq.text);
     const r = await fetch(u, { headers: { 'Accept-Language': 'en' } });
-    const list = (await r.json()).filter(x => isFinite(+x.lat) && isFinite(+x.lon));
+    const found = (await r.json()).filter(x => isFinite(+x.lat) && isFinite(+x.lon));
+    const list = addressHits(found, pq, pq.text) || found;
+    if (pq.name) missed = pq.name; else if (list.length && !pq.num) missed = '';
     search.hits = list;
-    out.innerHTML = list.length ? list.map((x, i) => { const nm = hitName(x); return `<li><button type="button" data-hit="${i}"><b>${esc(nm)}</b><small>${esc(x.display_name.split(',').slice(isAddr(x) ? 2 : 1, 4).join(','))}</small></button></li>` }).join('')
+    out.innerHTML = list.length ? list.map((x, i) => { const nm = hitName(x); return `<li><button type="button" data-hit="${i}"><b>${esc(nm)}</b><small>${esc(x.sub ?? x.display_name.split(',').slice(1, 4).join(','))}</small></button></li>` }).join('')
       : row(`“${esc(q)}” isn't in the free map data. New places often aren't.<br><a href="https://www.google.com/maps/search/?api=1&query=${esc(encodeURIComponent(q + ' New York'))}" target="_blank" rel="noopener">Find it on Google Maps</a>, then paste its address or link here.`);
-    if (!list.length) missed = q;
+    if (!list.length && !pq.num) missed = pq.name || q;
   } catch { out.innerHTML = '<li><small style="padding:8px 10px">Search is unavailable right now. Drop the pin by hand instead.</small></li>' }
 });
 const search = {};
 $('results').addEventListener('click', e => {
   const b = e.target.closest('[data-hit]'); if (!b) return;
   const x = search.hits[+b.dataset.hit];
-  newPinAt(+x.lat, +x.lon, isAddr(x) && missed ? missed : hitName(x));
+  newPinAt(+x.lat, +x.lon, x.address1 ? missed : hitName(x));
 });
 document.addEventListener('click', e => { if (!e.target.closest('#search')) $('results').hidden = true });
 $('q').addEventListener('keydown', e => { if (e.key === 'Escape') $('results').hidden = true });

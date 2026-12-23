@@ -194,10 +194,35 @@ map.on('click', e => {
 });
 
 // ---------- search (OpenStreetMap Nominatim; one request per search, never per keystroke) ----------
-let lastSearch = 0;
+let lastSearch = 0, missed = ''; // missed: a name that had no match, reused when its address is searched next
+const row = html => `<li><small style="padding:8px 10px">${html}</small></li>`;
+const isAddr = x => !x.name && /^\d/.test(x.display_name);
+const hitName = x => x.name || (isAddr(x) ? x.display_name.split(',').slice(0, 2).join('') : x.display_name.split(',')[0]);
+const inNYC = (lat, lng) => lat > 40.49 && lat < 40.92 && lng > -74.26 && lng < -73.68;
+// A full Google Maps link carries the place's name and coordinates.
+function fromGoogleLink(q) {
+  let u; try { u = new URL(q) } catch { return null }
+  if (!/(^|\.)google\.[a-z.]+$/.test(u.hostname) || !u.pathname.startsWith('/maps')) return null;
+  const m = q.match(/!3d(-?[\d.]+)!4d(-?[\d.]+)/) || q.match(/@(-?[\d.]+),(-?[\d.]+)/);
+  if (!m) return null;
+  let name = (u.pathname.match(/\/place\/([^/]+)/) || [])[1] || '';
+  try { name = decodeURIComponent(name.replace(/\+/g, ' ')) } catch { }
+  return { lat: +m[1], lng: +m[2], name };
+}
+function newPinAt(lat, lng, name) {
+  $('results').hidden = true; missed = ''; map.flyTo([lat, lng], 16, { duration: 0.5 });
+  openForm(null, { lat, lng, name: name.slice(0, 80), type: filter in TYPES ? filter : '', day: ['27', '28', '29'].includes(dayF) ? dayF : '' });
+}
 $('search').addEventListener('submit', async e => {
   e.preventDefault();
   const q = $('q').value.trim(), out = $('results'); if (!q) return;
+  if (/^https?:\/\//i.test(q)) {
+    const g = fromGoogleLink(q);
+    if (g && inNYC(g.lat, g.lng)) { $('q').value = ''; return newPinAt(g.lat, g.lng, g.name || missed) }
+    out.hidden = false;
+    out.innerHTML = row(g ? 'That link is outside NYC.' : 'That link has no location in it. Open it in a browser and copy the long link, or paste the address instead.');
+    return;
+  }
   const wait = 1100 - (Date.now() - lastSearch); if (wait > 0) await new Promise(r => setTimeout(r, wait));
   lastSearch = Date.now();
   out.hidden = false; out.innerHTML = '<li><small style="padding:8px 10px">Searching…</small></li>';
@@ -206,16 +231,16 @@ $('search').addEventListener('submit', async e => {
     const r = await fetch(u, { headers: { 'Accept-Language': 'en' } });
     const list = (await r.json()).filter(x => isFinite(+x.lat) && isFinite(+x.lon));
     search.hits = list;
-    out.innerHTML = list.length ? list.map((x, i) => { const nm = x.name || x.display_name.split(',')[0]; return `<li><button type="button" data-hit="${i}"><b>${esc(nm)}</b><small>${esc(x.display_name.split(',').slice(1, 4).join(','))}</small></button></li>` }).join('')
-      : '<li><small style="padding:8px 10px">No match in NYC. Try another spelling, or drop the pin by hand.</small></li>';
+    out.innerHTML = list.length ? list.map((x, i) => { const nm = hitName(x); return `<li><button type="button" data-hit="${i}"><b>${esc(nm)}</b><small>${esc(x.display_name.split(',').slice(isAddr(x) ? 2 : 1, 4).join(','))}</small></button></li>` }).join('')
+      : row(`“${esc(q)}” isn't in the free map data. New places often aren't.<br><a href="https://www.google.com/maps/search/?api=1&query=${esc(encodeURIComponent(q + ' New York'))}" target="_blank" rel="noopener">Find it on Google Maps</a>, then paste its address or link here.`);
+    if (!list.length) missed = q;
   } catch { out.innerHTML = '<li><small style="padding:8px 10px">Search is unavailable right now. Drop the pin by hand instead.</small></li>' }
 });
 const search = {};
 $('results').addEventListener('click', e => {
   const b = e.target.closest('[data-hit]'); if (!b) return;
-  const x = search.hits[+b.dataset.hit]; $('results').hidden = true;
-  const lat = +x.lat, lng = +x.lon; map.flyTo([lat, lng], 16, { duration: 0.5 });
-  openForm(null, { lat, lng, name: (x.name || x.display_name.split(',')[0]).slice(0, 80), type: filter in TYPES ? filter : '', day: ['27', '28', '29'].includes(dayF) ? dayF : '' });
+  const x = search.hits[+b.dataset.hit];
+  newPinAt(+x.lat, +x.lon, isAddr(x) && missed ? missed : hitName(x));
 });
 document.addEventListener('click', e => { if (!e.target.closest('#search')) $('results').hidden = true });
 $('q').addEventListener('keydown', e => { if (e.key === 'Escape') $('results').hidden = true });

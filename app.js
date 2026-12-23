@@ -292,7 +292,10 @@ $('fcancel').onclick = () => { draft = null; dlg.close() };
 $('fmove').onclick = () => { readForm(); setPlacing('move'); dlg.close(); if (innerWidth <= 860) $('mapwrap').scrollIntoView({ behavior: 'smooth' }) };
 $('f').addEventListener('submit', async e => {
   e.preventDefault(); readForm();
-  if (!draft.name) return $('fname').focus();
+  if (!draft.name) { toast('Add a name'); return $('fname').focus() }
+  // A half-filled time (e.g. only the hour) reads as blank; time is optional, so save without it.
+  const halfTime = $('ftime').validity.badInput;
+  if (halfTime) { $('ftime').value = ''; draft.time = '' }
   if (!draft.type) return toast('Pick breakfast, lunch, dinner or place');
   if (draft.link && !safeLink(draft.link)) return toast('Links need to start with https://');
   if (!api) return toast('Still connecting… try again in a moment');
@@ -306,6 +309,7 @@ $('f').addEventListener('submit', async e => {
       await api.create(id, { ...data, by: myName, created: Date.now(), votes: [] }); sel = id;
     }
     draft = null; dlg.close(); render();
+    if (halfTime) toast('Saved without a time. Fill in the hour and minutes to add one.');
   } catch (err) { toast('Could not save: ' + (err?.message || 'unknown error')) }
   finally { $('fsave').disabled = false }
 });
